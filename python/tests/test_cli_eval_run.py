@@ -3724,6 +3724,38 @@ def test_the_readme_says_when_a_summary_is_complete_for_either_set() -> None:
         assert len(line) + 1 + len(following.split()[0]) > 100, line
 
 
+def paragraph_lines(raw: str, start: str) -> list[str]:
+    """The lines of the Markdown paragraph of ``raw`` whose first line starts with ``start``, up
+    to the next blank line."""
+    lines = raw.splitlines()
+    first = next(index for index, line in enumerate(lines) if line.startswith(start))
+    end = next(index for index in range(first + 1, len(lines)) if not lines[index].strip())
+    return lines[first:end]
+
+
+# A word with every code span in it kept whole: what a re-wrap may move to the previous line.
+WORD = re.compile(r"(?:`[^`]*`|[^\s`])+")
+
+
+def test_the_eval_rescore_paragraphs_of_both_readmes_are_wrapped_greedily() -> None:
+    # TASK-005e8 decision 6: re-wrapped at 100 columns (whitespace only); no code span is split.
+    readme = (REPO / "README.md").read_text(encoding="utf-8")
+    validation = (REPO / "docs" / "validation" / "README.md").read_text(encoding="utf-8")
+    paragraphs = (
+        bullet_lines(readme, "- `potakt eval rescore "),
+        paragraph_lines(validation, "Test A records go to "),
+    )
+
+    for lines in paragraphs:
+        assert "eval rescore" in " ".join(lines)
+        assert all(len(line) <= 100 for line in lines), lines
+        assert all(line.count("`") % 2 == 0 for line in lines), lines
+        for line, following in pairwise(lines):  # no line ends while the next word would fit
+            word = WORD.match(following.lstrip())
+            assert word is not None
+            assert len(line) + 1 + len(word[0]) > 100, line
+
+
 def test_the_dev_runbook_says_a_later_round_needs_the_reviewer_first() -> None:
     # TASK-005e7 decision 3.3: the last bullet of §6, right after "Then the same for".
     raw = DEV_RUNBOOK.read_text(encoding="utf-8")
