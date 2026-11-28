@@ -597,6 +597,7 @@ the reviewer.
   exactly.
 - **`cannot read <path>: <reason>`** (from `eval summary`, `eval repairs` or `eval draws`) or
   **`<scenario>: cannot rescore (<reason>)`** (from `eval rescore`): a record could not be read or
-  written, for example because another program holds it open; nothing else changed. Close that
-  program and run the command again; if it repeats, send the message to the reviewer.
+  written, for example because another program holds it open; `response.json` and `request.json` are
+  never changed. Close that program and run the command again (`eval rescore` rewrites only the
+  files that differ); if it repeats, send the message to the reviewer.
 - **After Phase 0:** delete both keys (Claude Console and Google AI Studio).

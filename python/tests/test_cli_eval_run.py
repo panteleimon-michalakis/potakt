@@ -12,6 +12,7 @@ import shutil
 import time
 from collections.abc import Callable, Iterator
 from datetime import UTC, datetime, timedelta, timezone
+from itertools import pairwise
 from pathlib import Path
 from typing import Any, cast
 
@@ -3638,17 +3639,19 @@ def test_the_test_a_runbook_has_the_texts_of_task_005e6() -> None:
         f"**`{r.DEV_RUNS_WITHOUT_DEV.format(runs='<runs>', root='<path>')}`**: a `--corpus` or "
         "`--runs` option points at the development set; run the commands of this runbook "
         "exactly.",
+        # TASK-005e7 decision 3.2 replaces "nothing else changed" with what never changes.
         "- **`cannot read <path>: <reason>`** (from `eval summary`, `eval repairs` or "
         "`eval draws`) or **`<scenario>: cannot rescore (<reason>)`** (from `eval rescore`): a "
-        "record could not "
-        "be read or written, for example because another program holds it open; nothing else "
-        "changed. Close that program and run the command again; if it repeats, send the message "
-        "to the reviewer. - **After Phase 0:**",
+        "record could not be read or written, for example because another program holds it "
+        "open; `response.json` and `request.json` are never changed. Close that program and run "
+        "the command again (`eval rescore` rewrites only the files that differ); if it repeats, "
+        "send the message to the reviewer. - **After Phase 0:**",
     ):
         assert normalised(new) in text, new[:70]
     for old in (
         "Set its monthly spend limit to $15 for the development runs",
         "at least 24 hours after its fourth batch was created",
+        "nothing else changed",
     ):
         assert old not in text, old
 
@@ -3692,3 +3695,45 @@ def test_the_readmes_describe_the_development_set_and_the_freeze() -> None:
         "1 missing directory, a draw not complete or an unreadable record",
     ):
         assert words in readme, words[:70]
+
+
+def bullet_lines(raw: str, start: str) -> list[str]:
+    """The lines of the Markdown list item of ``raw`` whose first line starts with ``start``:
+    that line and every following line indented by two spaces."""
+    lines = raw.splitlines()
+    first = next(index for index, line in enumerate(lines) if line.startswith(start))
+    end = next(index for index in range(first + 1, len(lines)) if not lines[index].startswith("  "))
+    return lines[first:end]
+
+
+def test_the_readme_says_when_a_summary_is_complete_for_either_set() -> None:
+    # TASK-005e7 decision 3.1: with --dev a summary is complete with three scenarios, not ten.
+    raw = (REPO / "README.md").read_text(encoding="utf-8")
+    text = normalised(raw)
+
+    assert (
+        "it is complete only when every scenario of its corpus is scored, ten or, with `--dev`, "
+        "three (exit code 0 printed, 1 missing directory or an unreadable record). Without "
+        "changing the gate it also shows"
+    ) in text
+    assert "all ten are scored" not in text
+    bullet = bullet_lines(raw, "- `potakt eval summary ")
+    assert len(bullet) == 7
+    assert all(len(line) <= 100 for line in bullet)
+    for line, following in pairwise(bullet):  # no line ends while the next word would fit
+        assert len(line) + 1 + len(following.split()[0]) > 100, line
+
+
+def test_the_dev_runbook_says_a_later_round_needs_the_reviewer_first() -> None:
+    # TASK-005e7 decision 3.3: the last bullet of §6, right after "Then the same for".
+    raw = DEV_RUNBOOK.read_text(encoding="utf-8")
+    text = normalised(raw)
+    section = text[text.index("## 6. Repairs") : text.index("## 7. Repeats")]
+
+    assert section.endswith(
+        "- Then the same for `gemini-3.8-flash` and `claude-opus-5-5`. - A later round of "
+        "development runs (after a revision) needs the reviewer's instructions first: the "
+        "workspace `potakt-dev` still holds this round's batches, which no record of the new round "
+        "knows. "
+    )
+    assert all(len(line) <= 100 for line in bullet_lines(raw, "- A later round "))

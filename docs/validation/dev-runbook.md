@@ -118,6 +118,8 @@ uv run potakt eval repairs --model claude-haiku-5-5 --dev
   given up after five batches. Send the report of `eval repairs` to the reviewer and commit the
   repair records (§8).
 - Then the same for `gemini-3.8-flash` and `claude-opus-5-5`.
+- A later round of development runs (after a revision) needs the reviewer's instructions first: the
+  workspace `potakt-dev` still holds this round's batches, which no record of the new round knows.
 
 ## 7. Repeats (ADR-0008 D8)
 
