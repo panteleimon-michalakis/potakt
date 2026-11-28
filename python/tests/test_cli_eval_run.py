@@ -494,7 +494,7 @@ def test_the_dev_dry_run_plans_the_development_set(tmp_path: Path) -> None:
     assert lines[1] == f"Runs directory: {tmp_path / HAIKU}"
     assert lines[2] == "Pending (3): 91-swimming-pool, 92-museum-front-desk, 93-fuel-station"
     assert next(line for line in lines if line.startswith("Cost upper bound:")).startswith(
-        "Cost upper bound: $0.0569 (3 requests;"
+        "Cost upper bound: $0.0570 (3 requests;"
     )
     assert not (tmp_path / HAIKU).exists()  # a dry run writes nothing
 
@@ -858,7 +858,7 @@ def test_the_repeat_dry_runs_name_their_draw_and_directory(tmp_path: Path) -> No
             f"Runs directory: <runs>/repeat-{k}/claude-opus-5-5",
         ]
     # Repeat 3 is pending everywhere; its cost upper bound equals the first Opus run's.
-    assert "Cost upper bound: $7.6301 (10 requests; input: the UTF-8 bytes of the prompt" in (
+    assert "Cost upper bound: $7.6318 (10 requests; input: the UTF-8 bytes of the prompt" in (
         result.stdout
     )
 
@@ -1030,9 +1030,9 @@ def test_the_whole_corpus_cost_bounds_of_the_two_claude_models() -> None:
     names = runner_module.corpus_scenarios(CORPUS_PATH)
 
     # TASK-005e1: the schema section states every rule, the instruction is longer (was $0.1834
-    # and $7.3373).
+    # and $7.3373); TASK-005e8: it states that ids in scope conditions are data ids (Opus +$0.0017).
     assert f"{cost_upper_bound(HAIKU, CORPUS_PATH, names):.4f}" == "0.1908"
-    assert f"{cost_upper_bound(OPUS, CORPUS_PATH, names):.4f}" == "7.6301"
+    assert f"{cost_upper_bound(OPUS, CORPUS_PATH, names):.4f}" == "7.6318"
 
 
 def test_the_dry_run_of_a_complete_model_has_nothing_pending(tmp_path: Path) -> None:
@@ -1886,7 +1886,7 @@ PROMPT_DIFFERS = (
 )
 SCHEMA_DIFFERS = (
     "the schema section differs from the one ADR-0008 Appendix A pins (SHA256 "
-    "afd54559d52d492c8ce49914a886be49b2f377187d11098f8fff7395dec9c02c); nothing was sent"
+    "891d214992aeaaf11f0693bc643bb1dea5d10038ce486efd4aba1f9ddc794a04); nothing was sent"
 )
 EVERY_RUN = [(HAIKU, False), (HAIKU, True), (GEMINI, False), (GEMINI, True)]
 EVERY_RUN_IDS = ["haiku-dry-run", "haiku-yes", "gemini-dry-run", "gemini-yes"]
@@ -3566,7 +3566,7 @@ def test_the_dev_runbook_quotes_the_code_and_its_numbers(tmp_path: Path) -> None
     assert text.startswith("# Development runs runbook (owner only) ")
     assert f"the cost upper bound is `${haiku:.4f}`" in text
     assert f"The dry run's cost upper bound is `${opus:.4f}`." in text
-    assert (haiku, opus) == (pytest.approx(0.0569, abs=5e-5), pytest.approx(2.2776, abs=5e-5))
+    assert (haiku, opus) == (pytest.approx(0.0570, abs=5e-5), pytest.approx(2.2781, abs=5e-5))
     complete_dev_run(tmp_path, HAIKU)
     plan = dev_run(tmp_path, HAIKU, "--repair").stdout.splitlines()[0]
     for quoted in (

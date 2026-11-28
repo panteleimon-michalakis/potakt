@@ -181,8 +181,9 @@ class Condition(StrictModel):
         description=(
             "A list for `in` and `not_in`; a single value (not a list) for `contains`, which "
             "holds when a `list` attribute contains it; a number or a string for `gte` and "
-            "`lte`. Ids are written exactly as in the data: a condition on an id that does not "
-            "exist selects nothing with `eq` and everything with `ne`."
+            "`lte`. In a condition on `id` with any `op` but `gte` and `lte`, every value is an "
+            "id exactly as the data writes it: a resource id in resource conditions, a task id "
+            "in task conditions; any other value makes the model invalid."
         )
     )
 

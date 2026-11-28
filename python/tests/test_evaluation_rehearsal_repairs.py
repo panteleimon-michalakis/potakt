@@ -252,7 +252,7 @@ def test_the_runbook_of_repairs_repeats_and_unanswered_scenarios_end_to_end(
     )
     repeat_plan = eval_run(OPUS, "--repeat", "2")
     assert repeat_plan.stdout.startswith("Test A run plan: claude-opus-5-5 (repeat 2)\n")
-    assert "Cost upper bound: $7.6301 (10 requests;" in repeat_plan.stdout  # = the first run's
+    assert "Cost upper bound: $7.6318 (10 requests;" in repeat_plan.stdout  # = the first run's
     for k, number in (("2", 8), ("3", 9)):
         repeat = eval_run(OPUS, "--repeat", k, "--yes")
         assert repeat.exit_code == 0, repeat.stderr

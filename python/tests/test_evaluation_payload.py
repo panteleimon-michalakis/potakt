@@ -113,45 +113,44 @@ def test_render_payload_is_sorted_indented_utf8_json_with_a_final_newline() -> N
 
 # --- TASK-005c3g G8: all 30 request.json payloads pinned -------------------------------------
 # The SHA-256 of render_payload(request_payload(render_test_a(scenario), model)) as UTF-8, the
-# exact bytes of each request.json, re-rendered on 2026-11-10 (TASK-005e1 follow-up: the schema
-# also states integer literals, empty list cells and the horizon date shape; 10
-# scenarios x 3 models). A changed byte in the prompt, a CSV, the
-# schema or the code that builds a payload changes one of them.
+# exact bytes of each request.json, re-rendered on 2026-11-28 (TASK-005e8: the schema section
+# states that ids in scope conditions are data ids; 10 scenarios x 3 models). A changed byte in
+# the prompt, a CSV, the schema or the code that builds a payload changes one of them.
 
 PINS = """
 claude-haiku-5-5
-  01-pharmacy 3702e6913ec0d626028c283e3e03d9a364d5835de17213c1219dc00ecfda0d0d
-  02-hotel-reception dfec88ac78989f21f921bfcc1c7bff086f6f035ff5e107bb70ebbefe6446d4e0
-  03-call-centre 8b8761dd4362d66c8b7185dcfea97b22fc0ba517ba1b66ff37664ba93449de79
-  04-restaurant dc4e68bb1f8cdc61698431094aa083a3ac4a75680540bac5f127fcedb1f682cb
-  05-supermarket-checkouts 6c2259c82ff4fcb4e867d85bd611f9f15cffb2d867eb1cda0eb007eb8bc5bd50
-  06-ambulance-crews 91569eb9d7241983bbe4ea6bd44a3970570b81b73462fa33a0c2c8e0aef5828f
-  07-security-guards 47f6d6cf8c4675cb570c6ce03bef8be40ca8da04b598c0c100b07361222df053
-  08-warehouse 1525adf054f55a200f021c08e2b40f76d9d5755d6f6063465f048cdc416b1f68
-  09-care-home 7f8283ca6b26c8cddc5019dfa1e166044f88617f62a5a3349a90578104d9fca5
-  10-municipal-nursery 3a719e8884209c4d0b6989bc1aaaf10596b3b84f1788bad38aaf83fbae29014e
+  01-pharmacy c3965023cf8782f6595beca37810fe9039b3ddde57a023d4dd1d9afb5c8b227b
+  02-hotel-reception 02fcf9f4238c0f011e29015a34a40e84e602d4d054d760d28a0178ba39e7c80b
+  03-call-centre db2255245e9668b450c78184e573552b09ec3af8d5eb64e9900210e3fe493c74
+  04-restaurant ed9e84e0ba3e188e5c4afba32a800eccb4210919f34dc12b7552efe2ef8f5f9b
+  05-supermarket-checkouts 2e41c154f5aaa5314200fec4be4429e626df0d2fad5ea9eb63304a7f6e683629
+  06-ambulance-crews 6365a597cd8fcd3f6d47806aaa19753d71f60bdf366b8b4f4785ab5a41514e99
+  07-security-guards 85dc88ea4e492f76d6b79fc14b015dadeab7579f2d1cbd188ab51d55191962df
+  08-warehouse 268817e00854ab95364f658836962e8844e552a4dac22724bb88bd9f479c239b
+  09-care-home b6d10bb26eee54bd0fd73862e841872c6ca36adc8a584df4a55ddb0b30f804f8
+  10-municipal-nursery 66893388a09a52dfa0c4a79cf483175dfa860227977e2113fa0b4c1f40881262
 gemini-3.8-flash
-  01-pharmacy 86b758384fb8811e0ecfff73509c6b38aee54fd5cda975f3652bbca558b025b1
-  02-hotel-reception 50fac1af77904284a0643e1dca2cdcef4d5119c9c802d0afc996a5dedd1a2a4c
-  03-call-centre 551192810c8e6cf7bd9c6cb0a9d96b209ca1725b8bb3e781f9fb41b4dcfd0836
-  04-restaurant 6a899c76a5231f254fbba306c4cb08bcbbea6615e30a5c4f13ccb967d64f8241
-  05-supermarket-checkouts 7d20478e0a6cda78ee79031a4f379225eb926f8908424a51cdc2cd0b312182d0
-  06-ambulance-crews 79717ecc42927fbcc52872092150c0ff80399668f427f2789a1bd6c2e617cafd
-  07-security-guards a50462e093d1c3d1eb9f0801d53fdb7badbf4950e3c6bd41209e806bb97662b3
-  08-warehouse 30c6533b32e759d035ec5cdfe853068bf3fdf216036d80621533fe0e0d9333cd
-  09-care-home 3a386574e09650fef04513c3712881887d4685e440e299bb0283441dd97df62c
-  10-municipal-nursery e819d76a8b487840f15a70a32449bc5c7ae65c2b1fa066b168d6bfcd351f8ee5
+  01-pharmacy 141bf8c4aec24d923685c77141bb20c975bb1ab78721767370a589b9c9f82a1c
+  02-hotel-reception 152b22a5b93dd533590779c70bfb4fd1d532a00badc2d5ed844dbac180140615
+  03-call-centre 584bcc7c757df1e04cda59bea2ddcb6737943b499052673a15273dc2a63dda03
+  04-restaurant f0511e745010e6daefe389fb333c194aedf9e03f1c8b7167ae3f8fc0523acbd5
+  05-supermarket-checkouts cfb791be39edfab02726c728a22ce2c7a9afd3d55860f67ce523fc577e71f228
+  06-ambulance-crews a1b6748c5b3c84d7e825c649b92eb8a9a05c40c075e27283859a2781554b4ad9
+  07-security-guards 858e1298cf96257be3b5bb5435e377408fb029499e4d8593bdccf15079874dc9
+  08-warehouse 1fa2a24d3e876fc96b3e9c8f4d2c18bb34ce4883b562ba69647210a30bea9c2d
+  09-care-home e2882852a6d8bf5f088332c92dff893373123d5890196fb6d3ef582216df0352
+  10-municipal-nursery 5eef601e813ebff02aff8898a2deabb4199c3626f56aacc4f6e712325094c1a8
 claude-opus-5-5
-  01-pharmacy 6ffdad29d405c47c577321813e46264bfb69ee9705f0d8445dbfd716b2d7418a
-  02-hotel-reception 97d1a0c22fddabced95674ff6b9560430d1f5d83e294777e0eeae37539375f96
-  03-call-centre 6edfc3d28f5018c4529b1696ed7f29f4594425bbba56f8ede3ca4c2dbd266877
-  04-restaurant c43339b196bce5fc1f30684490456760485aebc1a54d08b07ae926e53f1e36ec
-  05-supermarket-checkouts 0e45865310df919f9ca74152250765c4ec405bc51241b1bec2da52279a564507
-  06-ambulance-crews bceca2befc110f5be82600dad0074cd08b1e463f6c04a5883d734580d278391c
-  07-security-guards 180ae4c2c7dab4f47ddd553dd15e81fe8fbf954140595806266e88da27935d7b
-  08-warehouse d515ac77bfe5e9bf49e847e0f21507be1610c851347f1baadbf341590487859c
-  09-care-home 5c1ca20accfbddf970e7d1378a8f040e52893659586023ff60bb6522c7b7728d
-  10-municipal-nursery b2dc1d24eba5c709c5d298cb2968dc6d5b3ec1ecd99ec8ae16f23e9c77966a30
+  01-pharmacy 6339ec7168529b782c39021e22c82baa03dffae80969e06fba1f65112197ad3c
+  02-hotel-reception 9befe3379421125f1f8c539067ee2fb91e3c2bdbcea49a5e39ec65d4d01114b7
+  03-call-centre 357690902245e58de25c7ad287f1c9a362eaa42c99a26c6a1cc258ef9ce6c090
+  04-restaurant 50c8de589ed340fefd84517c86499a24b0256a35aa469cab593a2145a1271735
+  05-supermarket-checkouts 27be5e1509f92d4bc8c3c3252b38ffeb194b1cc355f38eeb692fe0ee9520048a
+  06-ambulance-crews eb20e311586e39048ff7eeac60b054f9d79b084b4bf8c237a73c35317e0c560b
+  07-security-guards 95e2f0b34db59148c35e00190e7bbf21a9bfe24fd8f06ad0e345df223354f99d
+  08-warehouse 1a2346f770d122da00c86a496b7d31591397e006f800f565b4802ee4135fbb9b
+  09-care-home 025a8ae29f3a529d00d57cff615dae20e464314d72b6c4ce6e7153d3f3e33155
+  10-municipal-nursery 9fa92b6f2d2a5923a693679bd4d059610e7d7aaddad27ba3903b1e14820ca2e4
 """
 
 
@@ -229,22 +228,22 @@ def test_a_changed_byte_in_the_prompt_changes_the_pinned_payload(
 
 
 # --- TASK-005e6 decision 3: the nine development payloads pinned (ADR-0008 D1, Appendix A) ------
-# The same SHA-256 for each request.json of the development set, rendered on 2026-11-27 by the
-# reviewer (3 scenarios x 3 models).
+# The same SHA-256 for each request.json of the development set, re-rendered on 2026-11-28
+# (TASK-005e8; first rendered on 2026-11-27 by the reviewer; 3 scenarios x 3 models).
 
 DEV_PINS = """
 claude-haiku-5-5
-  91-swimming-pool 836adb0369c5ef9ceb006cc023b7fe2cff00776acfff94a1dbcd559188c451af
-  92-museum-front-desk 2eaeec98cadf5abb106b2927182588af61e67ae796b36f5b8c104b36c41d17de
-  93-fuel-station 023eb530e872dd278633210e6fddce9e2201880f05b653a6b5bafeb701f782a7
+  91-swimming-pool 4db9c3f793befcdfa38b6d6191c7796a29c0034fe6827a88a3ec6b37a5d6d0e7
+  92-museum-front-desk 136a1a68ab81b9bdb6fd10c0b287d8779af5a041119a966dc0bf347055806798
+  93-fuel-station 71be891acc0b80999da4961b62af15b2eeb200a761b87af76e67655c59b8c7cb
 gemini-3.8-flash
-  91-swimming-pool 06998f2806bddb730107eab138da06d78a56349ea480bea478d85691464ee30c
-  92-museum-front-desk f4bd1cfe711d99ec6d617129e51f12f022c339aef9d7c9da90d20c5b142d5329
-  93-fuel-station d783b9e6fa5fea27bdeb66815a1b9a09e36c0a24e831822ccf43724857a71717
+  91-swimming-pool c0b593feb6ce610051ab0e16eeee30cb4c20ed80146b515cfb739f45b6b02135
+  92-museum-front-desk cf2cf573a5d570f356086c48760555b66e2e864f51ea416db6cfc30a5a2ca6fb
+  93-fuel-station faa452e86df8fd4206c93c1e18ee3d6572404cf37c3de90208087cdefcfe96e6
 claude-opus-5-5
-  91-swimming-pool c8eb5532b7b141ff467ed5cb6c4d7c1724c1e6ae6753fd3b295b452afc75bc53
-  92-museum-front-desk ed311a4ad20212e1a7f2604b72042431263290f75228a7a2cceaae806f269602
-  93-fuel-station 290c98af0fc82745fa9235099160720afd701dc0f19cd08c14accb0d95080ef1
+  91-swimming-pool cf949756110e6cdd854a68084fd47b575b442e61796786797ba15a315e26182a
+  92-museum-front-desk cc6cbdb680e60836b87192453cc3dc48e12c928c114c040a144bdec3f45bf9c1
+  93-fuel-station 3901f3f47e17605d0950dafc9b90605e367215eaa66c043bda80289b51a69747
 """
 
 DEV_PINNED_PAYLOADS = _pins(DEV_PINS)

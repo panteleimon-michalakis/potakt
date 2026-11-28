@@ -1,7 +1,7 @@
 # ADR-0004: Decision Model v0 — assignment archetype, catalog, time model
 
 - **Status:** Accepted
-- Amended by ADR-0006.
+- Amended by ADR-0006, and by ADR-0008 D2 (amendment of 2026-11-28: ids in scope conditions).
 - **Date:** 2026-10-30
 
 ## Context

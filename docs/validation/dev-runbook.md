@@ -50,7 +50,7 @@ uv run potakt eval run --model claude-haiku-5-5 --dev --yes
 
 - The dry run's first line is `Test A run plan: claude-haiku-5-5 (development set)`; its
   `Runs directory:` ends with `runs\dev\round-1\claude-haiku-5-5`, `Pending (3)` names the three
-  development scenarios and the cost upper bound is `$0.0569`.
+  development scenarios and the cost upper bound is `$0.0570`.
 - The `--yes` run works like §3 of the Test A runbook: the clock check, the waits, one batch, the
   check for batches that no run recorded, then the summary.
 - Do the Console check of §3 of the Test A runbook in the workspace `potakt-dev`, against
@@ -92,7 +92,7 @@ uv run potakt eval summary --dev ../docs/validation/runs/dev/round-1/claude-opus
 ```
 
 - Run `uv run potakt eval preflight --model claude-opus-5-5` first if the key or the day changed.
-  The dry run's cost upper bound is `$2.2776`.
+  The dry run's cost upper bound is `$2.2781`.
 - Send the summary to the reviewer. In each scenario row the reviewer reads the stop and the
   output tokens: a stop `max_tokens`, or more than 48 000 output tokens, in any development run of
   `claude-opus-5-5` (this one and the repeats of §7) means that the output budget is decided again

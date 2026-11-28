@@ -260,6 +260,14 @@ def scope_task(rule_id: str, condition: Document) -> Callable[[Document], None]:
     return mutate
 
 
+def scope_resource(rule_id: str, condition: Document) -> Callable[[Document], None]:
+    def mutate(document: Document) -> None:
+        scope = constraint(document, rule_id).setdefault("scope", {})
+        scope.setdefault("resources", []).append(condition)
+
+    return mutate
+
+
 def rebind_resource_id(column: str) -> Callable[[Document], None]:
     """Another id column; the rules that name resource ids are dropped, so only the id rule
     breaks."""
@@ -333,9 +341,10 @@ ATTRIBUTE_TEXT = (
 )
 VALUE_TEXT = (
     "A list for `in` and `not_in`; a single value (not a list) for `contains`, which holds when a "
-    "`list` attribute contains it; a number or a string for `gte` and `lte`. Ids are written "
-    "exactly as in the data: a condition on an id that does not exist selects nothing with `eq` "
-    "and everything with `ne`."
+    "`list` attribute contains it; a number or a string for `gte` and `lte`. In a condition on "
+    "`id` with any `op` but `gte` and `lte`, every value is an id exactly as the data writes it: "
+    "a resource id in resource conditions, a task id in task conditions; any other value makes "
+    "the model invalid."
 )
 ATTRIBUTES_TEXT = (
     "Keys are attribute names: lower-case snake_case (`^[a-z][a-z0-9_]*$`), none of `id`, "
@@ -756,6 +765,38 @@ RULES: tuple[Rule, ...] = (
             for value in ({}, {"windows": []}, {"windows": [], "source": None})
         ),
     ),
+    # TASK-005e8 (ADR-0008 D2 amendment): ids in scope conditions are references.
+    Rule(
+        "condition-ids",
+        "D",
+        "/$defs/Condition/properties/value",
+        "every value is an id exactly as the data writes it",
+        (
+            Slip(
+                C03,
+                scope_task("jamal-early", {"attribute": "id", "op": "ne", "value": "mon-erly"}),
+                "unknown task id 'mon-erly' in a scope condition",
+            ),
+            Slip(
+                C03,
+                scope_task(
+                    "jamal-early",
+                    {"attribute": "id", "op": "in", "value": ["mon-early", "no-such"]},
+                ),
+                "unknown task id 'no-such' in a scope condition",
+            ),
+            Slip(
+                C03,
+                scope_task("jamal-early", {"attribute": "id", "op": "eq", "value": 5}),
+                "unknown task id 5 in a scope condition",
+            ),
+            Slip(
+                C03,
+                scope_resource("rest-12h", {"attribute": "id", "op": "eq", "value": "Z99"}),
+                "unknown resource id 'Z99' in a scope condition",
+            ),
+        ),
+    ),
     Rule(
         "pair-ids",
         "D",
@@ -1142,6 +1183,7 @@ MESSAGE_TO_RULE: dict[str, str] = {
     "unknown resource id {}{}": "solution",
     "unknown resource id {}{}{}": "pair-ids",
     "unknown task id {}{}": "baseline",
+    "unknown {} id {} in a scope condition{}": "condition-ids",
     "; did you mean {}? ({})": "lookalike-hint",
     "unknown {} attribute {}; known: {}": "condition-attribute",
     "value must be {} for op {}": "condition-value-shape",

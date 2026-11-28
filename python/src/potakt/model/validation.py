@@ -27,6 +27,7 @@ from potakt.model.common import (
     WEIGHT_ONLY_ON_SOFT_RULES,
     Loc,
     Measure,
+    Scalar,
     above_limit_maximum,
     check_whole_minutes,
     is_whole,
@@ -383,7 +384,24 @@ class _References:
                     loc: Loc = (*base, "scope", f"{kind}s", j, "attribute")
                     message = _unknown_attribute(kind, condition.attribute, known)
                     issues.append(issue_at(loc, message))
+                if condition.attribute == "id" and condition.op not in ("gte", "lte"):
+                    at: Loc = (*base, "scope", f"{kind}s", j, "value")
+                    value = condition.value
+                    if isinstance(value, list):
+                        for k, item in enumerate(value):
+                            issues += self._scope_id((*at, k), kind, item)
+                    else:
+                        issues += self._scope_id(at, kind, value)
         return issues
+
+    def _scope_id(self, loc: Loc, kind: str, value: Scalar) -> list[ValidationIssue]:
+        """A value of a condition on ``id`` names a data id of its kind (ADR-0008 D2 amendment
+        of 2026-11-28); the look-alike hint of D9 applies."""
+        known = self.resource_ids if kind == "resource" else self.task_ids
+        if isinstance(value, str) and value in known:
+            return []
+        hint = lookalike_hint(value, known) if isinstance(value, str) else ""
+        return [issue_at(loc, f"unknown {kind} id {value!r} in a scope condition{hint}")]
 
     def _attribute(self, loc: Loc, kind: str, name: str) -> list[ValidationIssue]:
         known = self.task_attributes if kind == "task" else self.resource_attributes

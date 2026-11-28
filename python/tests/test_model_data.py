@@ -1,5 +1,6 @@
 """Loading problem instances from CSV bindings and data-level validation (ADR-0004, level 2)."""
 
+import json
 import sys
 from datetime import datetime
 from decimal import Decimal
@@ -20,6 +21,7 @@ from hypothesis import given, settings
 from hypothesis import strategies as st
 from pydantic import ValidationError
 
+from potakt.evaluation import CORPUS_PATH, DEV_CORPUS_PATH
 from potakt.model import (
     AttributeBinding,
     DecisionModelError,
@@ -29,9 +31,11 @@ from potakt.model import (
     ValidationIssue,
     load_decision_model,
     load_instance,
+    parse_decision_model,
     validate_data,
 )
 from potakt.model.loader import parse_cell, split_list
+from potakt.model.lookalike import lookalike_hint, skeleton
 
 ATHENS = ZoneInfo("Europe/Athens")
 
@@ -426,6 +430,238 @@ def test_derived_attributes_are_not_resource_attributes(tmp_path: Path) -> None:
 
     assert issue.path == "/constraints/1/scope/resources/0/attribute"
     assert issue.message == "unknown resource attribute 'weekday'; known: contract, id, skills"
+
+
+# --- TASK-005e8 decision 1: ids in scope conditions are references (ADR-0008 D2 amendment) ------
+# The real files of 03-call-centre (Latin ids: agents A01-A09, shifts such as mon-early) and of
+# 93-fuel-station (staff ids with a Greek Kappa). 03's `jamal-early` (constraint 7) has one
+# resource condition (`id eq A02`) and one task condition, so an added condition is the second.
+
+CALL_CENTRE = CORPUS_PATH / "03-call-centre"
+FUEL_STATION = DEV_CORPUS_PATH / "93-fuel-station"
+JAMAL_EARLY = 7
+KAPPA_2 = "\N{GREEK CAPITAL LETTER KAPPA}2"
+KAPPA_6 = "\N{GREEK CAPITAL LETTER KAPPA}6"
+LATIN_K_HINT = "(LATIN CAPITAL LETTER K where the data has GREEK CAPITAL LETTER KAPPA)"
+
+
+def truth_document(scenario: Path) -> dict[str, Any]:
+    return json.loads((scenario / "truth.json").read_text(encoding="utf-8"))
+
+
+def data_issues(scenario: Path, document: dict[str, Any]) -> list[tuple[str, str]]:
+    """(path, message) of each data-level issue of ``document`` on the scenario's own files."""
+    dm = parse_decision_model(json.dumps(document, ensure_ascii=False))
+    instance = load_instance(dm, scenario)
+    return [(issue.path, issue.message) for issue in validate_data(dm, instance)]
+
+
+def jamal_early_with(kind: str, condition: dict[str, Any]) -> dict[str, Any]:
+    """03's truth with ``condition`` added to the ``kind`` conditions of `jamal-early`."""
+    document = truth_document(CALL_CENTRE)
+    rule = document["constraints"][JAMAL_EARLY]
+    assert rule["id"] == "jamal-early"
+    rule["scope"][kind].append(condition)
+    return document
+
+
+def test_the_truths_used_below_are_valid() -> None:
+    assert data_issues(CALL_CENTRE, truth_document(CALL_CENTRE)) == []
+    assert data_issues(FUEL_STATION, truth_document(FUEL_STATION)) == []
+
+
+@pytest.mark.parametrize(
+    ("op", "value", "at"),
+    [
+        ("eq", "mon-erly", ""),
+        ("ne", "mon-erly", ""),
+        ("in", ["mon-erly"], "/0"),
+        ("not_in", ["mon-erly"], "/0"),
+        ("contains", "mon-erly", ""),
+    ],
+)
+def test_an_unknown_task_id_in_a_task_condition_is_reported(
+    op: str, value: object, at: str
+) -> None:
+    document = jamal_early_with("tasks", {"attribute": "id", "op": op, "value": value})
+
+    assert data_issues(CALL_CENTRE, document) == [
+        (
+            f"/constraints/7/scope/tasks/1/value{at}",
+            "unknown task id 'mon-erly' in a scope condition",
+        )
+    ]
+
+
+def test_an_unknown_resource_id_in_a_resource_condition_is_reported() -> None:
+    document = jamal_early_with("resources", {"attribute": "id", "op": "ne", "value": "Z99"})
+
+    assert data_issues(CALL_CENTRE, document) == [
+        ("/constraints/7/scope/resources/1/value", "unknown resource id 'Z99' in a scope condition")
+    ]
+
+
+@pytest.mark.parametrize(
+    ("kind", "value", "message"),
+    [
+        ("resources", "mon-early", "unknown resource id 'mon-early' in a scope condition"),
+        ("tasks", "A02", "unknown task id 'A02' in a scope condition"),
+    ],
+)
+def test_the_ids_of_the_other_kind_are_unknown(kind: str, value: str, message: str) -> None:
+    # A task id in a resource condition, a resource id in a task condition: never mixed.
+    document = jamal_early_with(kind, {"attribute": "id", "op": "eq", "value": value})
+
+    assert data_issues(CALL_CENTRE, document) == [(f"/constraints/7/scope/{kind}/1/value", message)]
+
+
+def test_each_unknown_item_of_a_list_is_reported_at_its_index() -> None:
+    items = ["mon-early", "no-such", "tue-early", "zz"]
+    document = jamal_early_with("tasks", {"attribute": "id", "op": "in", "value": items})
+
+    assert data_issues(CALL_CENTRE, document) == [
+        ("/constraints/7/scope/tasks/1/value/1", "unknown task id 'no-such' in a scope condition"),
+        ("/constraints/7/scope/tasks/1/value/3", "unknown task id 'zz' in a scope condition"),
+    ]
+
+
+@pytest.mark.parametrize(
+    ("op", "value", "shown"),
+    [("eq", 5, "5"), ("ne", True, "True"), ("eq", 2.5, "2.5"), ("ne", 5, "5")],
+)
+def test_a_value_that_is_not_a_string_is_an_unknown_id_without_a_hint(
+    op: str, value: object, shown: str
+) -> None:
+    document = jamal_early_with("tasks", {"attribute": "id", "op": op, "value": value})
+
+    assert data_issues(CALL_CENTRE, document) == [
+        ("/constraints/7/scope/tasks/1/value", f"unknown task id {shown} in a scope condition")
+    ]
+
+
+@pytest.mark.parametrize(
+    ("kind", "op", "value"),
+    [
+        ("tasks", "gte", "zz-no-such"),
+        ("tasks", "lte", "no-such"),
+        ("resources", "gte", "Z99"),
+        ("resources", "lte", 5),
+    ],
+)
+def test_gte_and_lte_on_id_take_any_bound(kind: str, op: str, value: object) -> None:
+    # Unchanged: with `gte` and `lte` the value is a bound, not a reference.
+    document = jamal_early_with(kind, {"attribute": "id", "op": op, "value": value})
+
+    assert data_issues(CALL_CENTRE, document) == []
+
+
+@pytest.mark.parametrize(
+    ("kind", "condition"),
+    [
+        ("tasks", {"attribute": "shift_type", "op": "eq", "value": "no-such-shift"}),
+        ("tasks", {"attribute": "weekday", "op": "in", "value": ["mon", "funday"]}),
+        ("resources", {"attribute": "skills", "op": "contains", "value": "no-such-skill"}),
+        ("resources", {"attribute": "contract", "op": "ne", "value": "no-such-contract"}),
+    ],
+)
+def test_a_value_that_no_resource_or_task_has_is_valid_on_other_attributes(
+    kind: str, condition: dict[str, Any]
+) -> None:
+    # Unchanged (ADR-0008 D2 amendment, the rejected alternative): a request may name a value
+    # that nobody has in this horizon.
+    document = jamal_early_with(kind, condition)
+
+    assert data_issues(CALL_CENTRE, document) == []
+
+
+def test_a_latin_lookalike_of_a_scope_id_gets_the_hint() -> None:
+    document = truth_document(FUEL_STATION)
+    rena, both = document["constraints"][7], document["constraints"][8]
+    assert rena["scope"]["resources"][0]["value"] == KAPPA_2
+    assert both["scope"]["resources"][0]["value"] == [KAPPA_2, KAPPA_6]
+    rena["scope"]["resources"][0]["value"] = "K2"  # Latin K
+    both["scope"]["resources"][0]["value"] = [KAPPA_2, "K6"]
+
+    assert data_issues(FUEL_STATION, document) == [
+        (
+            "/constraints/7/scope/resources/0/value",
+            f"unknown resource id 'K2' in a scope condition; did you mean '{KAPPA_2}'? "
+            f"{LATIN_K_HINT}",
+        ),
+        (
+            "/constraints/8/scope/resources/0/value/1",
+            f"unknown resource id 'K6' in a scope condition; did you mean '{KAPPA_6}'? "
+            f"{LATIN_K_HINT}",
+        ),
+    ]
+
+
+def scope_id_values(document: dict[str, Any]) -> list[tuple[list[str | int], str, object]]:
+    """(location, kind, value) of each value of each condition on ``id`` whose ``op`` is not
+    ``gte`` or ``lte``: one per item of a list, the location ending with its index."""
+    found: list[tuple[list[str | int], str, object]] = []
+    for i, rule in enumerate(document["constraints"]):
+        for kinds in ("resources", "tasks"):
+            for j, condition in enumerate(rule.get("scope", {}).get(kinds, [])):
+                if condition["attribute"] != "id" or condition["op"] in ("gte", "lte"):
+                    continue
+                at: list[str | int] = ["constraints", i, "scope", kinds, j, "value"]
+                value = condition["value"]
+                if isinstance(value, list):
+                    found += [([*at, k], kinds[:-1], item) for k, item in enumerate(value)]
+                else:
+                    found.append((at, kinds[:-1], value))
+    return found
+
+
+def set_value(document: dict[str, Any], location: list[str | int], value: object) -> None:
+    node: Any = document
+    for part in location[:-1]:
+        node = node[part]
+    node[location[-1]] = value
+
+
+def test_every_scope_id_of_every_truth_is_checked() -> None:
+    # Decision 4 item 2: each value, one at a time, replaced by an id that no data has; and each
+    # value with a Greek capital that has a Latin look-alike written with the Latin letter.
+    scenarios = sorted(CORPUS_PATH.glob("*/truth.json")) + sorted(
+        DEV_CORPUS_PATH.glob("*/truth.json")
+    )
+    assert len(scenarios) == 13
+    checked = lookalikes = 0
+    for truth_file in scenarios:
+        scenario = truth_file.parent
+        truth = truth_document(scenario)
+        assert data_issues(scenario, truth) == [], scenario.name
+        instance = load_instance(parse_decision_model(truth_file.read_text("utf-8")), scenario)
+        known = {
+            "resource": frozenset(resource.id for resource in instance.resources),
+            "task": frozenset(task.id for task in instance.tasks),
+        }
+        for location, kind, original in scope_id_values(truth):
+            pointer = "/" + "/".join(str(part) for part in location)
+            document = truth_document(scenario)
+            set_value(document, location, "zz-no-such")
+            assert data_issues(scenario, document) == [
+                (pointer, f"unknown {kind} id 'zz-no-such' in a scope condition")
+            ], (scenario.name, pointer)
+            checked += 1
+            assert isinstance(original, str) and original in known[kind]
+            latin = skeleton(original)
+            if latin == original:
+                continue
+            hint = lookalike_hint(latin, known[kind])
+            assert f"; did you mean {original!r}? (" in hint
+            document = truth_document(scenario)
+            set_value(document, location, latin)
+            assert data_issues(scenario, document) == [
+                (pointer, f"unknown {kind} id {latin!r} in a scope condition{hint}")
+            ], (scenario.name, pointer)
+            lookalikes += 1
+
+    # 10 in the corpus (none in 09-care-home) and 6 in the development set (4 in 93-fuel-station);
+    # Greek look-alikes in 02 (1), 05 (1), 06 (1) and 93 (4).
+    assert (checked, lookalikes) == (16, 7)
 
 
 def test_params_referring_to_unknown_attributes_are_reported(tmp_path: Path) -> None:

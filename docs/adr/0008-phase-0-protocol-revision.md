@@ -54,6 +54,25 @@ changes it.
   state", and to "bind the data files you need by their file names exactly as given (no folder)".
 - The pins in force are listed in Appendix A; every change before the freeze updates them.
 
+**Amendment (2026-11-28, TASK-005e8, before any LLM run).** Ids in scope conditions are references.
+In a condition on `id` with any `op` but `gte` and `lte`, every value must be an id of the data: a
+resource id in resource conditions, a task id in task conditions. Any other value, also one that is
+not a string, makes the model invalid at data level (ADR-0004 «Validation»), with the message
+`unknown resource id '<value>' in a scope condition` (or `task`) and, when exactly one data id is
+its look-alike, the hint of D9; D9's replacement and D7's repair cover these values as they cover
+every unknown id. Until now such a condition selected nothing with `eq` and everything with `ne`,
+and the schema section said so: a model that wrote a data id with a Latin look-alike letter (`K2`
+for `Κ2`) got a valid model whose rule applied to nobody, without any message. Nine of the ten
+corpus truths and all three development truths scope rules by id; in 02, 05, 06 and 93 those ids
+hold Greek capitals that have Latin look-alikes. Such a candidate now counts as invalid instead of
+losing only its scoped rules; the recall after look-alike ids (D9) and the repair turn (D7) report
+how much of that is the letter alone. With `gte` and `lte` the value is a bound, not a reference,
+and stays free. Rejected alternative: checking the values of conditions on other attributes against
+the data, because a request may name a value that no resource or task of this horizon has (a skill
+nobody holds this week), and the model must still be able to state that rule. This is the second
+exception to D2's «the set of valid Decision Models does not change»; the Decision Model version
+does not change. The schema section's SHA256 and every payload pin change (Appendix A).
+
 ### D3. The gate number and its uncertainty (Test A)
 The summary of ADR-0007 §5.4 also shows, without changing the gate:
 - (a) one row per scenario: language, difficulty, truth count, validity, stop reason, output and
@@ -247,7 +266,7 @@ gives the dates.
 
 ## Appendix A — pins in force
 - Instruction `docs/validation/prompts/test-a.md`: SHA256 `2dcb497384a35ae227ccc8df46349d6179162687093ac16e0cd48be9f406263c`.
-- Schema section (`potakt schema`): SHA256 `afd54559d52d492c8ce49914a886be49b2f377187d11098f8fff7395dec9c02c`.
+- Schema section (`potakt schema`): SHA256 `891d214992aeaaf11f0693bc643bb1dea5d10038ce486efd4aba1f9ddc794a04`.
 - Payloads: the 30 values of `PAYLOAD_SHA256` in `python/src/potakt/evaluation/runner.py` at the
   commit that last changed this appendix.
 - Development payloads: the 9 values of `DEV_PAYLOAD_SHA256` in
