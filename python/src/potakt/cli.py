@@ -403,9 +403,9 @@ def eval_rescore(
     One line per scenario directory, in byte order of its name: unchanged, updated (<files>) or
     skipped (no response.json). Only missing or different files are written; response.json and
     request.json are never touched. Exit code 0: all directories processed; 1: missing runs or
-    corpus directory, a runs directory not named after a registered model, a scenario not in the
-    corpus (its line is printed and processing continues), or a scenario that cannot be rescored
-    (its line says so and processing continues); 2: usage error.
+    corpus directory, a runs directory not named after a registered model, a runs directory that
+    cannot be read, a scenario not in the corpus (its line is printed and processing continues), or
+    a scenario that cannot be rescored (its line says so and processing continues); 2: usage error.
     """
     corpus = _corpus(corpus, dev)
     for directory in (runs, corpus):
@@ -416,11 +416,15 @@ def eval_rescore(
         check_registered(model)
     except UnknownModelError as error:
         _stop(1, str(error))
+    try:
+        directories = sorted(
+            (path for path in runs.iterdir() if path.is_dir()),
+            key=lambda path: path.name.encode("utf-8"),
+        )
+    except OSError as error:  # TASK-005e7 decision 2: the runs directory itself cannot be listed
+        _stop(1, _unreadable(error, runs))
     processed = True
-    for run in sorted(
-        (path for path in runs.iterdir() if path.is_dir()),
-        key=lambda path: path.name.encode("utf-8"),
-    ):
+    for run in directories:
         try:
             outcome = _rescored(run, corpus, model)
         except OSError as error:  # TASK-005e6 decision 8: this line says so; the others go on

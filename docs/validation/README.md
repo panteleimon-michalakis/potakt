@@ -71,14 +71,14 @@ files. `candidate.txt` and `comparison.json` are derived from `response.json` al
 `uv run potakt eval rescore ../docs/validation/runs/test-a/<model>` recomputes them offline after
 a harness fix, without a new request; it prints `unchanged`, `updated (<files>)` or
 `skipped (no response.json)` per scenario and exits 1 for a missing directory, a directory not
-named after a registered model, a scenario not in the corpus or a scenario that cannot be
-rescored; its line says so and processing continues. `potakt eval summary` reports a
-model's results; the Test A gate is read only from a complete summary of `claude-opus-5-5`.
-The summary's cost counts every answer's tokens at the pinned prices. A refusal outside the
-billed categories is not billed, so the summary may overstate the cost. Its per-scenario rows,
-the recall over valid candidates, the bootstrap interval (ADR-0008 D3) and the recall after
-look-alike ids (ADR-0008 D9) never change the gate; the owner rates the lines under «Unsupported
-requests and assumptions» (ADR-0008 D12).
+named after a registered model, a runs directory that cannot be read, a scenario not in the corpus
+or a scenario that cannot be rescored; its line says so and processing continues.
+`potakt eval summary` reports a model's results; the Test A gate is read only from a complete
+summary of `claude-opus-5-5`. The summary's cost counts every answer's tokens at the pinned prices.
+A refusal outside the billed categories is not billed, so the summary may overstate the cost. Its
+per-scenario rows, the recall over valid candidates, the bootstrap interval (ADR-0008 D3) and the
+recall after look-alike ids (ADR-0008 D9) never change the gate; the owner rates the lines under
+«Unsupported requests and assumptions» (ADR-0008 D12).
 
 Repair runs record under `runs/test-a/repair/<model>/<scenario id>/` and the two repeats of
 `claude-opus-5-5` under `runs/test-a/repeat-<k>/claude-opus-5-5/<scenario id>/` (k = 2, 3), with

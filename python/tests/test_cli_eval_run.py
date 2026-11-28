@@ -3669,8 +3669,10 @@ def test_the_readmes_describe_the_development_set_and_the_freeze() -> None:
         "`eval repairs` and `eval draws` to the development set.",
         "1 missing directory, a first run not complete or an unreadable record",
         "1 missing directory, a draw not complete or an unreadable record",
-        "a scenario not in the corpus or a scenario that cannot be rescored; its line says so and "
-        "processing continues.",
+        # TASK-005e7 decision 2: a runs directory that cannot be read.
+        "exits 1 for a missing directory, a directory not named after a registered model, a runs "
+        "directory that cannot be read, a scenario not in the corpus or a scenario that cannot be "
+        "rescored; its line says so and processing continues.",
         "The corpus is frozen by the commit tagged `phase0-freeze`, before its first LLM run: any "
         "later change needs a new ADR (ADR-0007 §1, ADR-0008 D1).",
     ):
@@ -3682,8 +3684,10 @@ def test_the_readmes_describe_the_development_set_and_the_freeze() -> None:
         "a corpus `--yes` run before the freeze, a scenario or runs directory of the other set",
         "with `--dev` it runs the development set instead",
         "(exit code 0 printed, 1 missing directory or an unreadable record)",
-        "a scenario not in the corpus or a scenario that cannot be rescored, whose line is printed "
-        "while processing continues",
+        # TASK-005e7 decision 2: a runs directory that cannot be read.
+        "1 missing directory, a directory not named after a registered model, a runs directory "
+        "that cannot be read, a scenario not in the corpus or a scenario that cannot be rescored, "
+        "whose line is printed while processing continues",
         "1 missing directory, a first run not complete or an unreadable record",
         "1 missing directory, a draw not complete or an unreadable record",
     ):

@@ -101,8 +101,8 @@ The other commands are offline: none of them calls a model or needs credentials;
   `candidate.txt` and `comparison.json` from its `response.json` alone, sending no request, and
   prints one line per scenario: `unchanged`, `updated (<files>)` or `skipped (no response.json)`
   (exit code 0 all processed, 1 missing directory, a directory not named after a registered model,
-  a scenario not in the corpus or a scenario that cannot be rescored, whose line is printed while
-  processing continues);
+  a runs directory that cannot be read, a scenario not in the corpus or a scenario that cannot be
+  rescored, whose line is printed while processing continues);
 - `potakt eval repairs --model ID [--runs DIR] [--corpus DIR] [--json] [--dev]` reads the model's
   first run and its repair run and prints, for each invalid candidate, what its one repair turn
   gave (valid, invalid, without an answer, not sent, missing) and the recall after one repair

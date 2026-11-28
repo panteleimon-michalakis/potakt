@@ -2,6 +2,7 @@
 
 import json
 import shutil
+from collections.abc import Callable, Iterator
 from pathlib import Path
 from typing import Any, cast
 
@@ -379,11 +380,12 @@ def test_rescore_help_states_the_lines_and_exit_codes() -> None:
     assert "no request is sent" in text
     assert "unchanged, updated (<files>) or skipped (no response.json)" in text
     assert "Exit code 0: all directories processed" in text
+    # TASK-005e7 decision 2: "a runs directory that cannot be read" is one of the reasons of 1.
     assert (
         "1: missing runs or corpus directory, a runs directory not named after a registered "
-        "model, a scenario not in the corpus (its line is printed and processing continues), or a "
-        "scenario that cannot be rescored (its line says so and processing continues); 2: usage "
-        "error"
+        "model, a runs directory that cannot be read, a scenario not in the corpus (its line is "
+        "printed and processing continues), or a scenario that cannot be rescored (its line says "
+        "so and processing continues); 2: usage error"
     ) in text
     assert "RUNS_DIR" in text
 
@@ -870,3 +872,31 @@ def test_rescore_reports_a_scenario_it_cannot_rescore_and_goes_on(
     )
     assert result.stderr == ""
     assert result.exception is None or isinstance(result.exception, SystemExit)
+
+
+@pytest.mark.parametrize(
+    ("error", "reason"),
+    [(denied, "Permission denied"), (lambda _: OSError(), "OSError")],
+)
+def test_rescore_reports_a_runs_directory_it_cannot_list(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    error: Callable[[Path], OSError],
+    reason: str,
+) -> None:
+    # TASK-005e7 decision 2: listing the runs directory itself fails (raised for that path only,
+    # never through file permissions): the command stops as the reports do, without a traceback.
+    runs = tmp_path / "claude-haiku-5-5"
+    runs.mkdir()
+    real = Path.iterdir
+
+    def iterdir(self: Path) -> Iterator[Path]:
+        if self == runs:
+            raise error(runs)
+        return real(self)
+
+    monkeypatch.setattr(Path, "iterdir", iterdir)
+
+    result = eval_command("rescore", "--dev", str(runs))
+
+    assert_stopped(result, f"cannot read {runs}: {reason}\n")
