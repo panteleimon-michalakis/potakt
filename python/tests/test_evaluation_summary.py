@@ -1357,6 +1357,37 @@ def test_a_lookalike_id_makes_one_data_level_candidate_valid(tmp_path: Path) -> 
     assert summary.notes == ()
 
 
+HOTEL = "02-hotel-reception"
+SCOPE_LOOKALIKE_LINE = (
+    "Recall after look-alike ids (not the gate): 1.000 (13/13); 1 of 1 invalid candidates made "
+    "valid (02-hotel-reception)"
+)
+
+
+def test_a_lookalike_scope_id_makes_its_candidate_valid_in_the_summary(tmp_path: Path) -> None:
+    # TASK-005e8 (ADR-0008 D2 amendment): 02's truth with `Y2` (Latin Y) for the id of its scope
+    # condition (Greek Upsilon). Before, the candidate was valid and its scoped rule matched
+    # nothing (7 of 8); now it is invalid at the data stage and the replacement recovers 8 of 8.
+    runs = tmp_path / OPUS
+    answers = {
+        "01-pharmacy": truth_text("01-pharmacy"),
+        HOTEL: written(HOTEL, ("/constraints/8/scope/resources/0/value", "Y2")),
+    }
+    for name, text in answers.items():
+        scenario = load_scenario(CORPUS / name)
+        write_answer(runs / name, scenario, OPUS, anthropic_message(OPUS, text))
+
+    summary = summarize(runs, CORPUS)
+
+    assert summary.lookalike_valid == ((HOTEL, 8),)
+    assert summary.lookalike_counts == (13, 13)
+    assert (summary.matched_count, summary.truth_count) == (5, 13)  # the gate: 02 is invalid
+    lines = summary.to_text().splitlines()
+    valid_only = next(i for i, line in enumerate(lines) if line.startswith("Recall over valid"))
+    assert lines[valid_only + 1] == SCOPE_LOOKALIKE_LINE
+    assert summary.notes == ()
+
+
 def test_a_scenario_that_cannot_be_loaded_gives_a_note_and_no_replacement(
     tmp_path: Path,
 ) -> None:

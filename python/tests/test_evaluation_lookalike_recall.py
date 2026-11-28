@@ -19,6 +19,7 @@ from hypothesis import strategies as st
 
 from potakt.evaluation import (
     CORPUS_PATH,
+    DEV_CORPUS_PATH,
     UNKNOWN_ID_MESSAGES,
     LoadedScenario,
     evaluate_candidate,
@@ -154,6 +155,100 @@ def test_every_replaceable_id_of_a_candidate_is_replaced_in_one_call() -> None:
 
     assert replaced is not None
     assert json.loads(replaced) == truth(name)
+
+
+# --- TASK-005e8: look-alike ids in scope conditions (ADR-0008 D2 amendment) ---------------------
+# Each truth with every Greek capital of its scope id values written with its Latin look-alike
+# (the reviewer's probe): the candidate is invalid at the data stage, and replacing the look-alike
+# ids gives back a valid candidate that matches every truth constraint.
+
+FUEL = "93-fuel-station"
+# (scenario, the scope id pointers with their values made Latin), from the truths.
+SCOPE_ROWS = (
+    ("02-hotel-reception", (("/constraints/8/scope/resources/0/value", "Y2"),)),  # Latin Y
+    ("05-supermarket-checkouts", (("/constraints/8/scope/resources/0/value", "T4"),)),  # Latin T
+    ("06-ambulance-crews", (("/constraints/10/scope/resources/0/value", "E05"),)),  # Latin E
+    (
+        FUEL,
+        (
+            ("/constraints/7/scope/resources/0/value", "K2"),  # Latin K
+            ("/constraints/8/scope/resources/0/value", ["K2", "K6"]),
+            ("/constraints/9/scope/resources/0/value", "K5"),
+        ),
+    ),
+)
+
+
+@functools.cache
+def any_scenario(name: str) -> LoadedScenario:
+    """A corpus or a development scenario (``93-fuel-station`` is a development one)."""
+    corpus = DEV_CORPUS_PATH if (DEV_CORPUS_PATH / name).is_dir() else CORPUS_PATH
+    return load_scenario(corpus / name)
+
+
+def any_truth(name: str) -> dict[str, Any]:
+    return json.loads((any_scenario(name).directory / "truth.json").read_text(encoding="utf-8"))
+
+
+def scope_written(name: str, *changes: tuple[str, object]) -> str:
+    """The truth of ``name`` (corpus or development set) with each (pointer, value) set."""
+    document = any_truth(name)
+    for pointer, value in changes:
+        set_at(document, pointer, value)
+    return json.dumps(document, ensure_ascii=False)
+
+
+@pytest.mark.parametrize(("name", "changes"), SCOPE_ROWS, ids=[row[0] for row in SCOPE_ROWS])
+def test_lookalike_scope_ids_are_replaced_by_the_truths_ids(
+    name: str, changes: tuple[tuple[str, object], ...]
+) -> None:
+    text = scope_written(name, *changes)
+    before = evaluate_candidate(any_scenario(name), text)
+    assert not before.valid
+    assert before.invalid_stage == "data"
+    for pointer, value in changes:
+        assert get_at(any_truth(name), pointer) != value
+
+    replaced = replace_lookalike_ids(any_scenario(name), text)
+
+    assert replaced is not None
+    assert json.loads(replaced) == any_truth(name)
+    after = evaluate_candidate(any_scenario(name), replaced)
+    assert after.valid
+    assert after.matched_count == after.truth_count
+
+
+def test_the_fuel_station_and_the_hotel_recover_every_rule() -> None:
+    # The probe's numbers: 93 matched 9 of 9 and 02 8 of 8 after the replacement (6 of 9 and
+    # 7 of 8, valid, before TASK-005e8, when the replacement found nothing).
+    for name, expected in ((FUEL, 9), ("02-hotel-reception", 8)):
+        changes = next(row for row in SCOPE_ROWS if row[0] == name)[1]
+        replaced = replace_lookalike_ids(any_scenario(name), scope_written(name, *changes))
+        assert replaced is not None
+        after = evaluate_candidate(any_scenario(name), replaced)
+        assert (after.valid, after.matched_count, after.truth_count) == (True, expected, expected)
+
+
+def test_a_scope_value_without_a_lookalike_or_not_a_string_stays_as_written() -> None:
+    rena, both, manolis = (f"/constraints/{i}/scope/resources/0/value" for i in (7, 8, 9))
+    text = scope_written(FUEL, (rena, "zz-no-such"), (both, ["K2", "K6"]), (manolis, 5))
+    assert [issue.path for issue in evaluate_candidate(any_scenario(FUEL), text).issues] == [
+        rena,
+        f"{both}/0",
+        f"{both}/1",
+        manolis,
+    ]
+
+    replaced = replace_lookalike_ids(any_scenario(FUEL), text)
+
+    assert replaced is not None
+    document = json.loads(replaced)
+    assert get_at(document, both) == get_at(any_truth(FUEL), both)  # the look-alikes replaced
+    assert get_at(document, rena) == "zz-no-such"
+    assert get_at(document, manolis) == 5
+    assert not evaluate_candidate(any_scenario(FUEL), replaced).valid
+    only_unreplaceable = scope_written(FUEL, (rena, "zz-no-such"), (manolis, 5))
+    assert replace_lookalike_ids(any_scenario(FUEL), only_unreplaceable) is None
 
 
 def test_a_data_file_column_binding_is_never_replaced(tmp_path: Path) -> None:
